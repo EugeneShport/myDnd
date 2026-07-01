@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ-панель</title>
+    <link rel="stylesheet" href="/shared/static/css/global.css">
+    <link rel="stylesheet" href="/master/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card" style="max-width: 800px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2>⚙️ Управление пользователями</h2>
+                <a href="/" class="btn-small" style="background: #667eea; text-decoration: none; color: white; border-radius: 4px; padding: 5px 12px;">← Назад</a>
+            </div>
+
+            <div class="flex mt-20">
+                <input type="text" id="newUsername" placeholder="Имя пользователя" style="flex:1; padding: 8px 12px; background: #0a0a0f; border: 1px solid #2a2a4a; border-radius: 6px; color: #e0e0e0;">
+                <button onclick="createUser()" class="btn-small" style="background: #27ae60; border: none; border-radius: 4px; color: white; padding: 8px 16px; cursor: pointer;">➕ Создать</button>
+            </div>
+
+            <div id="result" style="margin-top:10px; display:none;"></div>
+
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Имя</th>
+                        <th>Код</th>
+                        <th>Роль</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody id="usersTableBody">
+                    <!-- Загружается через JS -->
+                </tbody>
+            </table>
+
+            <div class="text-center" style="margin-top:20px; color:#666; font-size:14px;">
+                <span id="userCount">Загрузка...</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function loadUsers() {
+            try {
+                const response = await fetch('/api/users');
+                if (!response.ok) throw new Error('Ошибка загрузки');
+                const users = await response.json();
+                
+                const tbody = document.getElementById('usersTableBody');
+                tbody.innerHTML = users.map(u => `
+                    <tr>
+                        <td>${u.id}</td>
+                        <td>${u.username}</td>
+                        <td><span class="code-badge">${u.code}</span></td>
+                        <td>${u.role === 'admin' ? '👑 Админ' : '👤 Пользователь'}</td>
+                        <td>
+                            ${u.role !== 'admin' ? `<button onclick="deleteUser(${u.id})" class="btn-danger-small">🗑️</button>` : '—'}
+                        </td>
+                    </tr>
+                `).join('');
+                
+                document.getElementById('userCount').textContent = `Всего пользователей: ${users.length}`;
+            } catch (err) {
+                document.getElementById('usersTableBody').innerHTML = `<tr><td colspan="5" style="text-align:center; color:#e74c3c;">Ошибка загрузки</td></tr>`;
+            }
+        }
+
+        async function createUser() {
+            const username = document.getElementById('newUsername').value.trim();
+            const result = document.getElementById('result');
+            
+            if (!username) {
+                result.style.color = '#e74c3c';
+                result.textContent = 'Введите имя пользователя';
+                result.style.display = 'block';
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/create-user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    result.style.color = '#27ae60';
+                    result.innerHTML = `✅ Пользователь "${username}" создан! Код: <strong>${data.code}</strong>`;
+                    result.style.display = 'block';
+                    document.getElementById('newUsername').value = '';
+                    setTimeout(() => loadUsers(), 500);
+                } else {
+                    result.style.color = '#e74c3c';
+                    result.textContent = data.error || 'Ошибка создания';
+                    result.style.display = 'block';
+                }
+            } catch (err) {
+                result.style.color = '#e74c3c';
+                result.textContent = 'Ошибка соединения';
+                result.style.display = 'block';
+            }
+        }
+
+        async function deleteUser(id) {
+            if (!confirm('Удалить пользователя?')) return;
+
+            try {
+                const response = await fetch('/api/delete-user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id })
+                });
+
+                if (response.ok) {
+                    loadUsers();
+                } else {
+                    const data = await response.json();
+                    alert(data.error || 'Ошибка удаления');
+                }
+            } catch (err) {
+                alert('Ошибка соединения');
+            }
+        }
+
+        document.getElementById('newUsername').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') createUser();
+        });
+
+        loadUsers();
+    </script>
+</body>
+</html>

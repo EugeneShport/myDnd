@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Редактор сцен</title>
+    <link rel="stylesheet" href="/shared/static/css/global.css">
+    <link rel="stylesheet" href="/master/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card" style="max-width: 1200px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2>⚔️ Редактор сцен</h2>
+                <a href="/" class="btn-secondary" style="text-decoration: none;">← Назад</a>
+            </div>
+
+            <div class="encounters-container">
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #f39c12;" id="formTitle">Создать сцену</h3>
+                    <form id="encounterForm">
+                        <input type="hidden" id="editId" value="">
+
+                        <div class="form-group">
+                            <label>ID сцены (уникальный, например: E001)</label>
+                            <input type="text" id="encounterId" placeholder="E001" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Название</label>
+                            <input type="text" id="title" placeholder="Битва у моста" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Место битвы</label>
+                            <input type="text" id="location" placeholder="Мост через реку Кровавая">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Описание</label>
+                            <textarea id="description" rows="2" placeholder="Описание места и обстановки..."></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Лут (после победы)</label>
+                            <textarea id="loot" rows="2" placeholder="Сундук с 100 зм, Меч +1, Зелье лечения"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Сложность</label>
+                            <select id="difficulty">
+                                <option value="easy">Лёгкая</option>
+                                <option value="normal" selected>Обычная</option>
+                                <option value="hard">Сложная</option>
+                                <option value="deadly">Смертельная</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Общий опыт за сцену (заполняете сами)</label>
+                            <input type="number" id="totalXp" value="0" placeholder="0">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Мобы в этой сцене</label>
+                            <div style="display: flex; gap: 10px;">
+                                <select id="mobSelect" style="flex:1;">
+                                    <option value="">-- Выберите моба --</option>
+                                </select>
+                                <input type="number" id="mobQuantity" value="1" style="width: 60px;" min="1">
+                                <button type="button" class="btn-primary" onclick="addMobToEncounter()" style="width: auto; padding: 8px 16px;">➕</button>
+                            </div>
+                            <div class="mob-list" id="encounterMobsList">
+                                <div class="empty-state">Нет мобов</div>
+                            </div>
+                            <div class="xp-summary">
+                                <span class="label">📊 Сумма XP мобов:</span>
+                                <span>
+                                    <span class="value" id="mobsXpSum">0</span>
+                                    <span class="hint">(только для информации)</span>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 10px; margin-top: 15px;">
+                            <button type="submit" class="btn-primary" id="saveBtn">💾 Сохранить сцену</button>
+                            <button type="button" class="btn-secondary" id="clearBtn">🗑️ Очистить</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #f39c12;">
+                        📋 Список сцен
+                        <span id="encounterCount" style="font-size: 14px; color: #666;"></span>
+                    </h3>
+
+                    <input type="text" class="search-input" id="encounterSearch" placeholder="🔍 Поиск сцен по названию..." oninput="filterEncounters()">
+
+                    <div class="encounter-list" id="encounterList">
+                        <div class="empty-state">Загрузка...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/master/static/js/encounters.js"></script>
+</body>
+</html>

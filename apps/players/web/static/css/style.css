@@ -1,0 +1,306 @@
+/* ========================================
+   PLAYERS STYLES — специфичные для игроков
+   ======================================== */
+
+/* Простые карточки для игроков */
+.story-content {
+    line-height: 1.8;
+    font-size: 16px;
+    color: #e0e0e0;
+    padding: 20px 0;
+}
+.story-content p { margin-bottom: 15px; }
+
+.story-header {
+    border-bottom: 1px solid #2a2a4a;
+    padding-bottom: 15px;
+    margin-bottom: 20px;
+}
+.story-header .title {
+    font-size: 28px;
+    color: #667eea;
+}
+.story-header .meta { color: #666; font-size: 14px; }
+
+.story-link {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-weight: bold;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    font-size: 14px;
+}
+.story-link.mob {
+    background: #8e44ad;
+    color: white;
+}
+.story-link.mob:hover {
+    background: #9b59b6;
+    transform: translateY(-1px);
+}
+.story-link.encounter {
+    background: #e74c3c;
+    color: white;
+}
+.story-link.encounter:hover {
+    background: #c0392b;
+    transform: translateY(-1px);
+}
+.story-link .badge {
+    font-size: 11px;
+    opacity: 0.8;
+    margin-left: 4px;
+}
+
+.modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.8);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+}
+.modal-overlay.active { display: flex; }
+.modal-content {
+    background: #1a1a2e;
+    border: 1px solid #2a2a4a;
+    border-radius: 16px;
+    padding: 30px;
+    max-width: 500px;
+    width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+    position: relative;
+}
+.modal-content .close-btn {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    background: none;
+    border: none;
+    color: #888;
+    font-size: 24px;
+    cursor: pointer;
+}
+.modal-content .close-btn:hover { color: white; }
+.modal-content .modal-title {
+    color: #667eea;
+    font-size: 20px;
+    margin-bottom: 15px;
+}
+.modal-content .stat-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid #1a1a2e;
+}
+.modal-content .stat-row .label { color: #888; }
+.modal-content .stat-row .value { color: #e0e0e0; }
+
+.story-list {
+    max-height: 600px;
+    overflow-y: auto;
+}
+.story-item {
+    background: #0a0a0f;
+    padding: 12px 15px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    border-left: 3px solid #2ecc71;
+    transition: all 0.2s;
+    cursor: pointer;
+}
+.story-item:hover { background: #1a1a2e; }
+.story-item .story-info { flex: 1; }
+.story-item .story-info strong { color: #2ecc71; }
+.story-item .story-info small { color: #666; font-size: 12px; }
+
+/* ========================================
+   PLAYERS STYLES
+   ======================================== */
+
+/* Контейнер истории — по центру */
+#storyContainer {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+/* Содержимое истории */
+.story-content {
+    line-height: 1.9;
+    font-size: 18px;
+    color: #e8e8e8;
+    padding: 20px 0;
+}
+
+.story-content p {
+    margin-bottom: 18px;
+    color: #e8e8e8;
+}
+
+.story-content strong,
+.story-content b {
+    color: #ffffff;
+}
+
+.story-content h1,
+.story-content h2,
+.story-content h3 {
+    color: #667eea;
+    margin: 25px 0 15px 0;
+}
+
+.story-content ul,
+.story-content ol {
+    padding-left: 30px;
+    color: #e8e8e8;
+}
+
+.story-content li {
+    margin-bottom: 8px;
+}
+
+.story-link {
+    display: inline-block;
+    padding: 6px 16px;
+    border-radius: 8px;
+    font-weight: bold;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    font-size: 16px;
+    margin: 2px 4px;
+}
+
+.story-link.mob {
+    background: #8e44ad;
+    color: #ffffff !important;
+}
+
+.story-link.mob:hover {
+    background: #9b59b6;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(142, 68, 173, 0.4);
+}
+
+.story-link.encounter {
+    background: #e74c3c;
+    color: #ffffff !important;
+}
+
+.story-link.encounter:hover {
+    background: #c0392b;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(231, 76, 60, 0.4);
+}
+
+.story-link .badge {
+    font-size: 12px;
+    opacity: 0.85;
+    margin-left: 6px;
+}
+
+.story-header {
+    border-bottom: 2px solid #2a2a4a;
+    padding-bottom: 20px;
+    margin-bottom: 25px;
+    text-align: center;
+}
+
+.story-header .title {
+    font-size: 32px;
+    color: #667eea;
+    font-weight: bold;
+}
+
+.story-header .meta {
+    color: #888;
+    font-size: 14px;
+    margin-top: 8px;
+}
+
+/* Модальное окно */
+.modal-content {
+    background: #1a1a2e;
+    border: 1px solid #2a2a4a;
+    border-radius: 16px;
+    padding: 35px;
+    max-width: 550px;
+    width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+    position: relative;
+}
+
+.modal-content .modal-title {
+    color: #667eea;
+    font-size: 24px;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.modal-content .stat-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #1a1a2e;
+    font-size: 16px;
+}
+
+.modal-content .stat-row .label {
+    color: #999;
+}
+.modal-content .stat-row .value {
+    color: #e8e8e8;
+    font-weight: 500;
+}
+
+/* Список историй для игроков */
+.story-list {
+    max-height: 600px;
+    overflow-y: auto;
+}
+
+.story-item {
+    background: #0a0a0f;
+    padding: 15px 20px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    border-left: 4px solid #2ecc71;
+    transition: all 0.2s;
+    cursor: pointer;
+}
+
+.story-item:hover {
+    background: #1a1a2e;
+    transform: translateX(5px);
+}
+
+.story-item .story-info {
+    flex: 1;
+}
+
+.story-item .story-info strong {
+    color: #2ecc71;
+    font-size: 18px;
+}
+
+.story-item .story-info small {
+    color: #888;
+    font-size: 13px;
+}
+
+.story-item .story-info .preview {
+    color: #aaa;
+    font-size: 14px;
+    margin-top: 4px;
+}

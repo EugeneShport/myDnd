@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Просмотр истории</title>
+    <link rel="stylesheet" href="/shared/static/css/global.css">
+    <link rel="stylesheet" href="/master/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card" style="max-width: 900px; padding: 40px 50px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
+                <a href="/stories" class="btn-secondary" style="text-decoration: none;">← К списку историй</a>
+                <a href="/" class="btn-secondary" style="text-decoration: none;">← На главную</a>
+            </div>
+
+            <div id="storyContainer" style="max-width: 800px; margin: 0 auto; padding: 10px;">
+                <div class="empty-state">Загрузка истории...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this) closeModal()">
+        <div class="modal-content" id="modalContent">
+            <button class="close-btn" onclick="closeModal()">✕</button>
+            <div id="modalBody">Загрузка...</div>
+        </div>
+    </div>
+
+    <script>
+        // ============ ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ============
+        let currentStoryId = null;
+        let currentNotes = '';
+        let saveTimeout = null;
+
+        // ============ ПОЛУЧЕНИЕ ПАРАМЕТРОВ ИЗ URL ============
+        function getUrlParams() {
+            const params = new URLSearchParams(window.location.search);
+            return {
+                storyId: params.get('story'),
+                preview: params.get('preview') === 'true',
+                previewTitle: params.get('title'),
+                previewContent: params.get('content'),
+                previewId: params.get('id')
+            };
+        }
+
+        // ============ ЗАГРУЗКА ИСТОРИИ ============
+        async function loadStory() {
+            const params = getUrlParams();
+            const container = document.getElementById('storyContainer');
+
+            if (params.preview && params.previewContent) {
+                const title = params.previewTitle || 'Предпросмотр';
+                const content = params.previewContent;
+                const id = params.previewId || 'preview';
+                container.innerHTML = renderStory(title, content, id);
+                return;
+            }
+
+            if (!params.storyId) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <h2>📖 Выберите историю</h2>
+                        <p style="margin-top:10px;">Перейдите в <a href="/stories" style="color:#667eea;">редактор историй</a></p>
+                    </div>
+                `;
+                return;
+            }
+
+            currentStoryId = params.storyId;
+
+            try {
+                const response = await fetch(`/api/stories/${params.storyId}`);
+                if (!response.ok) throw new Error('История не найдена');
+                const story = await response.json();
+                container.innerHTML = renderStory(story.title, story.content, story.story_id);
+                document.title = `📖 ${story.title}`;
+            } catch (err) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <h2>❌ История не найдена</h2>
+                        <p style="margin-top:10px;">${err.message}</p>
+                        <p style="margin-top:10px;"><a href="/stories" style="color:#667eea;">Вернуться к списку</a></p>
+                    </div>
+                `;
+            }
+        }
+
+        // ============ РЕНДЕР ИСТОРИИ ============
+        function renderStory(title, content, storyId) {
+            const parsedContent = parseStoryContent(content);
+
+            return `
+                <div class="story-header">
+                    <div class="title">📖 ${title}</div>
+                    <div class="meta">ID: ${storyId}</div>
+                </div>
+                <div class="story-content">
+                    ${parsedContent}
+                </div>
+            `;
+        }
+
+        // ============ ПАРСИНГ ССЫЛОК ============
+        function parseStoryContent(content) {
+            if (!content) return '<p><em>Нет содержимого</em></p>';
+
+            let html = content.replace(/\n\n/g, '</p><p>');
+            html = '<p>' + html + '</p>';
+            html = html.replace(/\n/g, '<br>');
+
+            const linkRegex = /\[([^\]]+)\]\((mob|encounter):([^)]+)\)/g;
+            
+            html = html.replace(linkRegex, (match, text, type, id) => {
+                const typeMap = {
+                    'mob': { class: 'mob', label: '🐉 Моб', action: `openCard('mob', '${id}')` },
+                    'encounter': { class: 'encounter', label: '⚔️ Сцена', action: `openCard('encounter', '${id}')` }
+                };
+                
+                const info = typeMap[type] || typeMap['mob'];
+                
+                return `<button class="story-link ${info.class}" onclick="${info.action}">
+                            ${text}
+                            <span class="badge">${info.label}</span>
+                        </button>`;
+            });
+
+            return html;
+        }
+
+        // ============ ОТКРЫТИЕ КАРТОЧКИ ============
+        async function openCard(type, id) {
+            const modal = document.getElementById('modalOverlay');
+            const body = document.getElementById('modalBody');
+            
+            modal.classList.add('active');
+            body.innerHTML = '<div style="text-align:center; color:#888;">Загрузка...</div>';
+
+            try {
+                const endpoint = type === 'mob' ? '/api/mobs/' : '/api/encounters/';
+                const response = await fetch(endpoint + id);
+                if (!response.ok) throw new Error('Не найдено');
+                const data = await response.json();
+
+                if (type === 'mob') {
+                    body.innerHTML = renderMobCard(data);
+                } else {
+                    body.innerHTML = renderEncounterCard(data);
+                }
+            } catch (err) {
+                body.innerHTML = `
+                    <div style="text-align:center; color:#e74c3c;">
+                        ❌ Ошибка: ${err.message}
+                    </div>
+                `;
+            }
+        }
+
+        // ============ КАРТОЧКА МОБА ============
+        function renderMobCard(mob) {
+            return `
+                <h3 class="modal-title">🐉 ${mob.name}</h3>
+                <div class="stat-row"><span class="label">ID</span><span class="value">${mob.mob_id}</span></div>
+                <div class="stat-row"><span class="label">Тип</span><span class="value">${mob.type || '—'}</span></div>
+                <div class="stat-row"><span class="label">HP</span><span class="value">${mob.hp}</span></div>
+                <div class="stat-row"><span class="label">AC</span><span class="value">${mob.ac}</span></div>
+                <div class="stat-row"><span class="label">Сила (STR)</span><span class="value">${mob.strength}</span></div>
+                <div class="stat-row"><span class="label">Ловкость (DEX)</span><span class="value">${mob.dexterity}</span></div>
+                <div class="stat-row"><span class="label">Телосложение (CON)</span><span class="value">${mob.constitution}</span></div>
+                <div class="stat-row"><span class="label">Интеллект (INT)</span><span class="value">${mob.intelligence}</span></div>
+                <div class="stat-row"><span class="label">Мудрость (WIS)</span><span class="value">${mob.wisdom}</span></div>
+                <div class="stat-row"><span class="label">Харизма (CHA)</span><span class="value">${mob.charisma}</span></div>
+                <div class="stat-row"><span class="label">Опыт (XP)</span><span class="value">${mob.xp || 0}</span></div>
+                ${mob.abilities ? `<div class="stat-row"><span class="label">Способности</span><span class="value">${mob.abilities}</span></div>` : ''}
+                ${mob.description ? `<div class="stat-row" style="flex-direction:column; align-items:flex-start;"><span class="label">Описание</span><span class="value" style="margin-top:4px;">${mob.description}</span></div>` : ''}
+            `;
+        }
+
+        // ============ КАРТОЧКА СЦЕНЫ ============
+        function renderEncounterCard(data) {
+            const e = data.encounter || data;
+            const mobs = data.mobs || [];
+
+            let mobsHtml = mobs.length > 0 ? `
+                <div style="margin-top:10px;">
+                    <span class="label">Мобы в сцене:</span>
+                    <div style="margin-top:5px;">
+                        ${mobs.map(m => `<span style="display:inline-block; background:#0a0a0f; padding:2px 10px; border-radius:4px; margin:2px; font-size:13px;">${m.name} ×${m.quantity || 1}</span>`).join('')}
+                    </div>
+                </div>
+            ` : '<div style="margin-top:10px; color:#666;">Нет мобов в этой сцене</div>';
+
+            return `
+                <h3 class="modal-title">⚔️ ${e.title}</h3>
+                <div class="stat-row"><span class="label">ID</span><span class="value">${e.encounter_id}</span></div>
+                <div class="stat-row"><span class="label">Место</span><span class="value">${e.location || '—'}</span></div>
+                <div class="stat-row"><span class="label">Сложность</span><span class="value">${e.difficulty || 'normal'}</span></div>
+                <div class="stat-row"><span class="label">Всего XP</span><span class="value">${e.total_xp || 0}</span></div>
+                ${e.description ? `<div class="stat-row" style="flex-direction:column; align-items:flex-start;"><span class="label">Описание</span><span class="value" style="margin-top:4px;">${e.description}</span></div>` : ''}
+                ${e.loot ? `<div class="stat-row" style="flex-direction:column; align-items:flex-start;"><span class="label">Лут</span><span class="value" style="margin-top:4px;">${e.loot}</span></div>` : ''}
+                ${mobsHtml}
+                <button class="btn-battle" onclick="startBattle('${e.encounter_id}')">⚔️ Начать битву</button>
+            `;
+        }
+
+        // ============ НАЧАТЬ БИТВУ ============
+        function startBattle(encounterId) {
+            closeModal();
+            localStorage.setItem('battle_encounter_id', encounterId);
+            window.location.href = '/battle';
+        }
+
+        // ============ ЗАКРЫТЬ МОДАЛЬНОЕ ОКНО ============
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.remove('active');
+        }
+
+        // ============ ЗАГРУЗКА ============
+        loadStory();
+    </script>
+</body>
+</html>

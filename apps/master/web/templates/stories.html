@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Редактор истории</title>
+    <link rel="stylesheet" href="/shared/static/css/global.css">
+    <link rel="stylesheet" href="/master/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card" style="max-width: 1400px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                <h2>📖 Редактор истории</h2>
+                <div>
+                    <a href="/" class="btn-secondary" style="text-decoration: none;">← На главную</a>
+                </div>
+            </div>
+
+            <div class="stories-container">
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #2ecc71;" id="formTitle">Создать историю</h3>
+                    <form id="storyForm">
+                        <input type="hidden" id="editId" value="">
+
+                        <div class="form-group">
+                            <label>ID истории (уникальный, например: S001)</label>
+                            <input type="text" id="storyId" placeholder="S001" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Название</label>
+                            <input type="text" id="title" placeholder="Восстание гоблинов" required>
+                        </div>
+
+                        <div class="form-group" style="position:relative;">
+                            <label>Содержание</label>
+                            <textarea id="content" placeholder="Пишите сюжет здесь..."></textarea>
+                            <div class="insert-hint" id="insertHint">📌 Вставлено</div>
+                        </div>
+
+                        <div class="hint">
+                            💡 <strong>Как вставлять ссылки:</strong><br>
+                            Нажмите на моба или сцену справа, чтобы вставить ссылку в позицию курсора.<br>
+                            <br>
+                            Или вручную: <code>[Название](mob:M001)</code> или <code>[Название](encounter:E001)</code>
+                        </div>
+
+                        <div style="display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap;">
+                            <button type="submit" class="btn-primary" id="saveBtn">💾 Сохранить историю</button>
+                            <button type="button" class="btn-secondary" id="clearBtn">🗑️ Очистить</button>
+                            <button type="button" class="btn-secondary" onclick="previewStory()">👁️ Предпросмотр</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #2ecc71;">
+                        📋 Библиотека
+                        <span id="totalCount" style="font-size: 14px; color: #666;"></span>
+                    </h3>
+
+                    <div class="tabs">
+                        <button class="tab-btn active" data-tab="stories" onclick="switchTab('stories')">
+                            📖 Истории <span class="badge" id="storiesBadge">0</span>
+                        </button>
+                        <button class="tab-btn" data-tab="mobs" onclick="switchTab('mobs')">
+                            🐉 Мобы <span class="badge" id="mobsBadge">0</span>
+                        </button>
+                        <button class="tab-btn" data-tab="encounters" onclick="switchTab('encounters')">
+                            ⚔️ Сцены <span class="badge" id="encountersBadge">0</span>
+                        </button>
+                    </div>
+
+                    <div class="tab-content active" id="tab-stories">
+                        <div class="story-list" id="storyList">
+                            <div class="empty-state">Загрузка...</div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-mobs">
+                        <input type="text" class="search-input" id="mobSearch" placeholder="🔍 Поиск мобов..." oninput="filterMobs()">
+                        <div class="item-list" id="mobList">
+                            <div class="empty-state">Загрузка...</div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-encounters">
+                        <input type="text" class="search-input" id="encounterSearch" placeholder="🔍 Поиск сцен..." oninput="filterEncounters()">
+                        <div class="item-list" id="encounterList">
+                            <div class="empty-state">Загрузка...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============ ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ============
+        let allStories = [];
+        let allMobs = [];
+        let allEncounters = [];
+        let currentTab = 'stories';
+
+        // ============ ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ============
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector(`.tab-btn[data-tab="${tab}"]`).classList.add('active');
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.getElementById(`tab-${tab}`).classList.add('active');
+        }
+
+        // ============ ЗАГРУЗКА ВСЕХ ДАННЫХ ============
+        async function loadAllData() {
+            await Promise.all([
+                loadStories(),
+                loadMobs(),
+                loadEncounters()
+            ]);
+            updateBadges();
+            updateTotalCount();
+        }
+
+        // ============ ЗАГРУЗКА ИСТОРИЙ ============
+        async function loadStories() {
+            try {
+                const response = await fetch('/api/stories');
+                if (!response.ok) throw new Error('Ошибка загрузки историй');
+                allStories = await response.json();
+                renderStories(allStories);
+            } catch (err) {
+                document.getElementById('storyList').innerHTML = `
+                    <div class="empty-state">❌ Ошибка загрузки</div>
+                `;
+            }
+        }
+
+        function renderStories(stories) {
+            const list = document.getElementById('storyList');
+            
+            if (stories.length === 0) {
+                list.innerHTML = `<div class="empty-state">📭 Нет историй</div>`;
+                return;
+            }
+
+            list.innerHTML = stories.map(s => {
+                const preview = s.content ? s.content.substring(0, 60) + '...' : 'Нет содержимого';
+                return `
+                    <div class="story-item">
+                        <div class="story-info" onclick="editStory('${s.story_id}')">
+                            <strong>${s.title}</strong>
+                            <span style="color:#888; font-size:11px;">[${s.story_id}]</span>
+                            <br>
+                            <small>${preview}</small>
+                        </div>
+                        <div class="story-actions">
+                            <button class="btn-view-story" onclick="event.stopPropagation(); viewStory('${s.story_id}')">👁️</button>
+                            <button class="btn-edit-story" onclick="event.stopPropagation(); editStory('${s.story_id}')">✏️</button>
+                            <button class="btn-delete-story" onclick="event.stopPropagation(); deleteStory('${s.story_id}')">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ============ ЗАГРУЗКА МОБОВ ============
+        async function loadMobs() {
+            try {
+                const response = await fetch('/api/mobs');
+                if (!response.ok) throw new Error('Ошибка загрузки мобов');
+                allMobs = await response.json();
+                renderMobs(allMobs);
+            } catch (err) {
+                document.getElementById('mobList').innerHTML = `
+                    <div class="empty-state">❌ Ошибка загрузки</div>
+                `;
+            }
+        }
+
+        function renderMobs(mobs) {
+            const list = document.getElementById('mobList');
+            
+            if (mobs.length === 0) {
+                list.innerHTML = `<div class="empty-state">🐉 Нет мобов</div>`;
+                return;
+            }
+
+            list.innerHTML = mobs.map(m => `
+                <div class="item-entry" onclick="insertLink('mob', '${m.mob_id}', '${m.name}')">
+                    <span class="item-name">${m.name}</span>
+                    <div>
+                        <span class="item-id">${m.mob_id}</span>
+                        <span class="item-type mob">🐉 Моб</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterMobs() {
+            const query = document.getElementById('mobSearch').value.toLowerCase();
+            const filtered = allMobs.filter(m => m.name.toLowerCase().includes(query));
+            renderMobs(filtered);
+        }
+
+        // ============ ЗАГРУЗКА СЦЕН ============
+        async function loadEncounters() {
+            try {
+                const response = await fetch('/api/encounters');
+                if (!response.ok) throw new Error('Ошибка загрузки сцен');
+                allEncounters = await response.json();
+                renderEncounters(allEncounters);
+            } catch (err) {
+                document.getElementById('encounterList').innerHTML = `
+                    <div class="empty-state">❌ Ошибка загрузки</div>
+                `;
+            }
+        }
+
+        function renderEncounters(encounters) {
+            const list = document.getElementById('encounterList');
+            
+            if (encounters.length === 0) {
+                list.innerHTML = `<div class="empty-state">⚔️ Нет сцен</div>`;
+                return;
+            }
+
+            list.innerHTML = encounters.map(e => `
+                <div class="item-entry" onclick="insertLink('encounter', '${e.encounter_id}', '${e.title}')">
+                    <span class="item-name">${e.title}</span>
+                    <div>
+                        <span class="item-id">${e.encounter_id}</span>
+                        <span class="item-type encounter">⚔️ Сцена</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterEncounters() {
+            const query = document.getElementById('encounterSearch').value.toLowerCase();
+            const filtered = allEncounters.filter(e => e.title.toLowerCase().includes(query));
+            renderEncounters(filtered);
+        }
+
+        // ============ ОБНОВЛЕНИЕ БЭЙДЖЕЙ ============
+        function updateBadges() {
+            document.getElementById('storiesBadge').textContent = allStories.length;
+            document.getElementById('mobsBadge').textContent = allMobs.length;
+            document.getElementById('encountersBadge').textContent = allEncounters.length;
+        }
+
+        function updateTotalCount() {
+            const total = allStories.length + allMobs.length + allEncounters.length;
+            document.getElementById('totalCount').textContent = `(${total} записей)`;
+        }
+
+        // ============ ВСТАВКА ССЫЛКИ В ТЕКСТ ============
+        function insertLink(type, id, name) {
+            const textarea = document.getElementById('content');
+            const link = `[${name}](${type}:${id})`;
+            
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const text = textarea.value;
+            
+            const before = text.substring(0, start);
+            const after = text.substring(end);
+            const newText = before + link + after;
+            
+            textarea.value = newText;
+            
+            const newCursorPos = start + link.length;
+            textarea.selectionStart = newCursorPos;
+            textarea.selectionEnd = newCursorPos;
+            
+            textarea.focus();
+            
+            showInsertHint(textarea);
+            textarea.dispatchEvent(new Event('input'));
+        }
+
+        // ============ ПОДСКАЗКА О ВСТАВКЕ ============
+        function showInsertHint(textarea) {
+            const hint = document.getElementById('insertHint');
+            hint.classList.add('visible');
+            
+            setTimeout(() => {
+                hint.classList.remove('visible');
+            }, 1500);
+        }
+
+        // ============ РЕДАКТИРОВАНИЕ ИСТОРИИ ============
+        async function editStory(storyId) {
+            try {
+                const response = await fetch(`/api/stories/${storyId}`);
+                if (!response.ok) throw new Error('История не найдена');
+                const story = await response.json();
+                
+                document.getElementById('editId').value = story.id;
+                document.getElementById('storyId').value = story.story_id;
+                document.getElementById('title').value = story.title;
+                document.getElementById('content').value = story.content || '';
+                
+                document.getElementById('formTitle').textContent = `✏️ Редактировать: ${story.title}`;
+                document.getElementById('saveBtn').textContent = '💾 Обновить историю';
+                document.getElementById('storyId').disabled = true;
+                
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } catch (err) {
+                alert('Ошибка загрузки истории: ' + err.message);
+            }
+        }
+
+        // ============ ПРОСМОТР ИСТОРИИ ============
+        function viewStory(storyId) {
+            window.open(`/story-view?story=${storyId}`, '_blank');
+        }
+
+        // ============ ПРЕДПРОСМОТР ============
+        function previewStory() {
+            const storyId = document.getElementById('storyId').value.trim() || 'preview';
+            const title = document.getElementById('title').value.trim() || 'Без названия';
+            const content = document.getElementById('content').value || '';
+            
+            if (!content) {
+                alert('Напишите что-нибудь для предпросмотра');
+                return;
+            }
+
+            const url = `/story-view?preview=true&title=${encodeURIComponent(title)}&content=${encodeURIComponent(content)}&id=${encodeURIComponent(storyId)}`;
+            window.open(url, '_blank');
+        }
+
+        // ============ СОХРАНЕНИЕ ИСТОРИИ ============
+        document.getElementById('storyForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const storyId = document.getElementById('storyId').value.trim();
+            const title = document.getElementById('title').value.trim();
+            const content = document.getElementById('content').value.trim();
+
+            if (!storyId) {
+                alert('Введите ID истории');
+                return;
+            }
+            if (!title) {
+                alert('Введите название истории');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/save-story', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ story_id: storyId, title, content })
+                });
+                
+                if (!response.ok) {
+                    const err = await response.text();
+                    throw new Error(err);
+                }
+                
+                alert('✅ История сохранена!');
+                clearForm();
+                loadAllData();
+            } catch (err) {
+                alert('❌ Ошибка: ' + err.message);
+            }
+        });
+
+        // ============ УДАЛЕНИЕ ИСТОРИИ ============
+        async function deleteStory(storyId) {
+            if (!confirm(`Удалить историю ${storyId}?`)) return;
+            
+            try {
+                const response = await fetch('/api/delete-story', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ story_id: storyId })
+                });
+                
+                if (!response.ok) {
+                    const err = await response.text();
+                    throw new Error(err);
+                }
+                
+                alert('✅ История удалена');
+                loadAllData();
+                clearForm();
+            } catch (err) {
+                alert('❌ Ошибка: ' + err.message);
+            }
+        }
+
+        // ============ ОЧИСТКА ФОРМЫ ============
+        function clearForm() {
+            document.getElementById('storyForm').reset();
+            document.getElementById('editId').value = '';
+            document.getElementById('storyId').disabled = false;
+            document.getElementById('formTitle').textContent = 'Создать историю';
+            document.getElementById('saveBtn').textContent = '💾 Сохранить историю';
+            document.getElementById('content').value = '';
+        }
+
+        document.getElementById('clearBtn').addEventListener('click', clearForm);
+
+        // ============ КЛАВИША TAB ДЛЯ ПЕРЕКЛЮЧЕНИЯ ВКЛАДОК ============
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === '1') { switchTab('stories'); e.preventDefault(); }
+            if (e.ctrlKey && e.key === '2') { switchTab('mobs'); e.preventDefault(); }
+            if (e.ctrlKey && e.key === '3') { switchTab('encounters'); e.preventDefault(); }
+        });
+
+        // ============ ЗАГРУЗКА ============
+        loadAllData();
+    </script>
+</body>
+</html>

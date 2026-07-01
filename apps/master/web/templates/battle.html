@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Битва</title>
+    <link rel="stylesheet" href="/shared/static/css/global.css">
+    <link rel="stylesheet" href="/master/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card" style="max-width: 1400px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                <div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap;">
+                    <h2>⚔️ Комбат-трекер</h2>
+                    <div class="round-display">
+                        <span class="label">🔄 Раунд</span>
+                        <span class="value" id="roundCounter">0</span>
+                        <span class="hint">(полных кругов)</span>
+                    </div>
+                    <span class="save-status" id="saveStatus">💾 Сохранено</span>
+                </div>
+                <div>
+                    <a href="/encounters" class="btn-secondary" style="text-decoration: none; margin-right: 10px;">← К сценам</a>
+                    <a href="/" class="btn-secondary" style="text-decoration: none;">← На главную</a>
+                </div>
+            </div>
+
+            <div class="panel mb-10">
+                <div class="panel-title">📋 Выберите сцену для битвы</div>
+                <div class="flex">
+                    <select id="encounterSelect" style="flex:1; padding: 8px 12px; background: #0a0a0f; border: 1px solid #2a2a4a; border-radius: 6px; color: #e0e0e0;">
+                        <option value="">-- Выберите сцену --</option>
+                    </select>
+                    <button class="btn-success" onclick="loadEncounterForBattle()">🚀 Загрузить в битву</button>
+                    <button class="btn-warning" onclick="rollAllInitiative()">🎲 Кинуть инициативу</button>
+                    <button class="btn-danger" onclick="clearBattle()">🗑️ Очистить</button>
+                </div>
+                
+                <div style="margin-top: 10px;">
+                    <input type="text" class="search-input" id="encounterSearch" placeholder="🔍 Поиск сцен по названию..." oninput="filterEncounterSelect()">
+                    <div class="encounter-list" id="encounterSearchResults">
+                        <div class="empty-state">Введите текст для поиска</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="battle-container">
+                <div>
+                    <div class="panel">
+                        <div class="panel-title">
+                            📊 Очередь инициативы
+                            <span id="turnCount" style="color: #888; font-size: 12px; font-weight: normal;"></span>
+                        </div>
+                        <div class="initiative-list" id="initiativeList">
+                            <div class="empty-state">Нет участников. Загрузите сцену.</div>
+                        </div>
+                    </div>
+
+                    <div class="panel mt-10">
+                        <div class="panel-title">👤 Добавить игрока</div>
+                        <div class="flex">
+                            <input type="text" id="playerName" placeholder="Имя игрока" style="flex:1; padding: 6px 10px; background: #0a0a0f; border: 1px solid #2a2a4a; border-radius: 4px; color: #e0e0e0;">
+                            <input type="number" id="playerInitiative" placeholder="Иниц." style="width: 80px; padding: 6px 10px; background: #0a0a0f; border: 1px solid #2a2a4a; border-radius: 4px; color: #e0e0e0;">
+                            <button class="btn-primary" onclick="addPlayer()">➕</button>
+                        </div>
+                    </div>
+
+                    <div class="panel mt-10">
+                        <div class="flex">
+                            <button class="btn-primary" onclick="nextTurn()">▶️ Следующий ход</button>
+                            <button class="btn-secondary" onclick="resetTurn()">🔄 Сбросить</button>
+                            <button class="btn-danger" onclick="endBattle()">⏹️ Завершить</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="detail-panel" id="detailPanel">
+                        <div class="panel-title">📋 Информация об участнике</div>
+                        <div id="detailContent">
+                            <div class="empty-state">Выберите участника из очереди</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============ ГЛОБАЛЬНОЕ СОСТОЯНИЕ ============
+        let participants = [];
+        let currentTurnIndex = 0;
+        let roundCounter = 0;
+        let selectedParticipantId = null;
+        let allEncounters = [];
+        let allMobs = [];
+        let battleId = null;
+        let filteredEncounters = [];
+
+        // ============ КЛЮЧ ДЛЯ LOCALSTORAGE ============
+        function getStorageKey() {
+            if (!battleId) {
+                battleId = 'battle_' + Date.now();
+            }
+            return 'battle_state_' + battleId;
+        }
+
+        // ============ СОХРАНЕНИЕ СОСТОЯНИЯ ============
+        function saveState() {
+            const state = {
+                participants: participants,
+                currentTurnIndex: currentTurnIndex,
+                roundCounter: roundCounter,
+                battleId: battleId,
+                savedAt: new Date().toISOString()
+            };
+            
+            try {
+                localStorage.setItem('battle_state', JSON.stringify(state));
+                localStorage.setItem('last_battle_id', battleId);
+                showSaveStatus('💾 Сохранено', '');
+            } catch (err) {
+                console.error('Ошибка сохранения:', err);
+            }
+        }
+
+        function autoSave() {
+            if (participants.length > 0) {
+                saveState();
+            }
+        }
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('battle_state');
+                if (!saved) return false;
+                
+                const state = JSON.parse(saved);
+                if (!state.participants || state.participants.length === 0) return false;
+                
+                participants = state.participants;
+                currentTurnIndex = state.currentTurnIndex || 0;
+                roundCounter = state.roundCounter || 0;
+                battleId = state.battleId || 'battle_' + Date.now();
+                
+                localStorage.setItem('last_battle_id', battleId);
+                return true;
+            } catch (err) {
+                console.error('Ошибка загрузки состояния:', err);
+                return false;
+            }
+        }
+
+        function showSaveStatus(text, className) {
+            const el = document.getElementById('saveStatus');
+            el.textContent = text;
+            el.className = 'save-status' + (className ? ' ' + className : '');
+            setTimeout(() => {
+                if (el.textContent === text) {
+                    el.className = 'save-status';
+                }
+            }, 3000);
+        }
+
+        // ============ ЗАГРУЗКА СПИСКА СЦЕН ============
+        async function loadEncountersForSelect() {
+            try {
+                const response = await fetch('/api/encounters');
+                if (!response.ok) throw new Error('Ошибка загрузки');
+                allEncounters = await response.json();
+                filteredEncounters = allEncounters;
+                
+                const select = document.getElementById('encounterSelect');
+                select.innerHTML = '<option value="">-- Выберите сцену --</option>';
+                allEncounters.forEach(e => {
+                    select.innerHTML += `<option value="${e.encounter_id}">${e.title} (${e.encounter_id})</option>`;
+                });
+
+                const lastEncounterId = localStorage.getItem('last_encounter_id');
+                if (lastEncounterId) {
+                    select.value = lastEncounterId;
+                }
+            } catch (err) {
+                console.error('Ошибка загрузки сцен:', err);
+            }
+        }
+
+        // ============ ПОИСК СЦЕН ============
+        function filterEncounterSelect() {
+            const query = document.getElementById('encounterSearch').value.toLowerCase().trim();
+            const results = document.getElementById('encounterSearchResults');
+            
+            if (!query) {
+                results.innerHTML = `<div class="empty-state">Введите текст для поиска</div>`;
+                return;
+            }
+
+            const filtered = allEncounters.filter(e => 
+                e.title.toLowerCase().includes(query) ||
+                e.encounter_id.toLowerCase().includes(query) ||
+                (e.location && e.location.toLowerCase().includes(query))
+            );
+
+            if (filtered.length === 0) {
+                results.innerHTML = `<div class="empty-state">❌ Ничего не найдено</div>`;
+                return;
+            }
+
+            results.innerHTML = filtered.map(e => `
+                <div class="encounter-item">
+                    <div>
+                        <span class="title">${e.title}</span>
+                        <span class="id">[${e.encounter_id}]</span>
+                        <span style="color:#666; font-size:11px; margin-left:8px;">${e.location || 'Без места'}</span>
+                    </div>
+                    <button class="load-btn" onclick="selectEncounter('${e.encounter_id}')">📂 Загрузить</button>
+                </div>
+            `).join('');
+        }
+
+        function selectEncounter(encounterId) {
+            document.getElementById('encounterSelect').value = encounterId;
+            document.getElementById('encounterSearch').value = '';
+            document.getElementById('encounterSearchResults').innerHTML = `<div class="empty-state">Введите текст для поиска</div>`;
+            loadEncounterForBattle();
+        }
+
+        // ============ ЗАГРУЗКА ВСЕХ МОБОВ ============
+        async function loadAllMobs() {
+            try {
+                const response = await fetch('/api/mobs');
+                if (!response.ok) throw new Error('Ошибка загрузки мобов');
+                allMobs = await response.json();
+            } catch (err) {
+                console.error('Ошибка загрузки мобов:', err);
+            }
+        }
+
+        // ============ ЗАГРУЗКА СЦЕНЫ В БИТВУ ============
+        async function loadEncounterForBattle() {
+            const encounterId = document.getElementById('encounterSelect').value;
+            if (!encounterId) {
+                alert('Выберите сцену');
+                return;
+            }
+
+            if (participants.length > 0) {
+                if (!confirm('Загрузка новой сцены очистит текущую битву. Продолжить?')) return;
+            }
+
+            try {
+                const response = await fetch(`/api/encounters/${encounterId}`);
+                if (!response.ok) throw new Error('Ошибка загрузки сцены');
+                const data = await response.json();
+                
+                participants = [];
+                roundCounter = 0;
+                currentTurnIndex = 0;
+                
+                for (const mobData of data.mobs) {
+                    const mob = allMobs.find(m => m.mob_id === mobData.mob_id);
+                    if (mob) {
+                        const dexMod = Math.floor((mob.dexterity - 10) / 2);
+                        for (let i = 0; i < (mobData.quantity || 1); i++) {
+                            participants.push({
+                                id: `mob_${mob.mob_id}_${Date.now()}_${i}`,
+                                type: 'mob',
+                                mob_id: mob.mob_id,
+                                name: i > 0 ? `${mob.name} ${i+1}` : mob.name,
+                                hp: mob.hp,
+                                maxHp: mob.hp,
+                                ac: mob.ac || 0,
+                                strength: mob.strength || 0,
+                                dexterity: mob.dexterity || 0,
+                                constitution: mob.constitution || 0,
+                                intelligence: mob.intelligence || 0,
+                                wisdom: mob.wisdom || 0,
+                                charisma: mob.charisma || 0,
+                                xp: mob.xp || 0,
+                                abilities: mob.abilities || '',
+                                description: mob.description || '',
+                                initiative: null,
+                                initiativeMod: dexMod,
+                                notes: '',
+                                isDead: false
+                            });
+                        }
+                    }
+                }
+
+                localStorage.setItem('last_encounter_id', encounterId);
+
+                renderInitiative();
+                clearDetail();
+                updateTurnInfo();
+                updateRoundDisplay();
+                autoSave();
+                
+                alert(`✅ Загружено ${participants.length} мобов из сцены "${data.encounter.title}"`);
+            } catch (err) {
+                alert('❌ Ошибка: ' + err.message);
+            }
+        }
+
+        // ============ БРОСОК ИНИЦИАТИВЫ ============
+        function rollInitiative(participant) {
+            const roll = Math.floor(Math.random() * 20) + 1;
+            const total = roll + (participant.initiativeMod || 0);
+            return { roll, total };
+        }
+
+        function rollAllInitiative() {
+            if (participants.length === 0) {
+                alert('Нет участников');
+                return;
+            }
+
+            for (const p of participants) {
+                if (!p.isDead) {
+                    const result = rollInitiative(p);
+                    p.initiative = result.total;
+                }
+            }
+
+            sortByInitiative();
+            renderInitiative();
+            updateTurnInfo();
+            autoSave();
+        }
+
+        // ============ ИЗМЕНЕНИЕ ИНИЦИАТИВЫ ВРУЧНУЮ ============
+        function changeInitiative(id, newValue) {
+            const p = participants.find(x => x.id === id);
+            if (!p) return;
+            
+            p.initiative = parseInt(newValue) || 0;
+            sortByInitiative();
+            renderInitiative();
+            updateTurnInfo();
+            autoSave();
+        }
+
+        // ============ СОРТИРОВКА ПО ИНИЦИАТИВЕ ============
+        function sortByInitiative() {
+            participants.sort((a, b) => {
+                if (a.isDead && !b.isDead) return 1;
+                if (!a.isDead && b.isDead) return -1;
+                const aInit = a.initiative || -999;
+                const bInit = b.initiative || -999;
+                return bInit - aInit;
+            });
+
+            currentTurnIndex = participants.findIndex(p => !p.isDead);
+            if (currentTurnIndex === -1) currentTurnIndex = 0;
+        }
+
+        // ============ РЕНДЕР ОЧЕРЕДИ ============
+        function renderInitiative() {
+            const list = document.getElementById('initiativeList');
+            
+            if (participants.length === 0) {
+                list.innerHTML = `<div class="empty-state">Нет участников</div>`;
+                return;
+            }
+
+            list.innerHTML = participants.map((p, index) => {
+                const isActive = index === currentTurnIndex && !p.isDead;
+                const isSelected = p.id === selectedParticipantId;
+                const isDead = p.isDead;
+                const hpPercent = p.maxHp > 0 ? Math.round((p.hp / p.maxHp) * 100) : 0;
+                const hpClass = hpPercent < 25 ? 'low' : '';
+
+                return `
+                    <div class="initiative-item ${isActive ? 'active' : ''} ${isDead ? 'dead' : ''}" 
+                         onclick="selectParticipant('${p.id}')"
+                         style="${isSelected ? 'border-left-color: #667eea;' : ''}">
+                        <div class="info">
+                            <input type="number" class="initiative-input" 
+                                   value="${p.initiative !== null && !isDead ? p.initiative : ''}"
+                                   onchange="changeInitiative('${p.id}', this.value)"
+                                   onclick="event.stopPropagation()"
+                                   ${isDead ? 'disabled' : ''}>
+                            <span class="name">${p.name}</span>
+                            <span class="type">${p.type === 'mob' ? '🐉 Моб' : '👤 Игрок'}</span>
+                            ${!isDead ? `<span class="hp ${hpClass}">❤️ ${p.hp}/${p.maxHp}</span>` : '<span class="hp" style="color:#666;">💀 Мёртв</span>'}
+                            ${isActive ? '<span class="turn-indicator">ТЕКУЩИЙ</span>' : ''}
+                        </div>
+                        <div class="actions">
+                            ${!isDead ? `
+                                <button class="btn-damage" onclick="event.stopPropagation(); damageParticipant('${p.id}')">💔</button>
+                                <button class="btn-heal" onclick="event.stopPropagation(); healParticipant('${p.id}')">❤️</button>
+                            ` : ''}
+                            <button class="btn-edit" onclick="event.stopPropagation(); selectParticipant('${p.id}')">📝</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ============ ВЫБОР УЧАСТНИКА ============
+        function selectParticipant(id) {
+            selectedParticipantId = id;
+            renderInitiative();
+            renderDetail(id);
+        }
+
+        // ============ ОТОБРАЖЕНИЕ ДЕТАЛЕЙ ============
+        function renderDetail(id) {
+            const p = participants.find(x => x.id === id);
+            if (!p) return;
+
+            const content = document.getElementById('detailContent');
+            
+            if (p.isDead) {
+                content.innerHTML = `
+                    <div style="text-align:center; color:#666; padding:20px;">
+                        💀 ${p.name} мёртв
+                    </div>
+                `;
+                return;
+            }
+
+            const isMob = p.type === 'mob';
+            
+            let html = `
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap;">
+                    <h3 style="color: #667eea;">${p.name}</h3>
+                    <span style="color: #888; font-size: 12px;">${isMob ? '🐉 Моб' : '👤 Игрок'}</span>
+                </div>
+                <div class="stat-row"><span class="label">Инициатива</span><span class="value">${p.initiative !== null ? p.initiative : 'Не установлена'}</span></div>
+                <div class="stat-row"><span class="label">Здоровье</span><span class="value">${p.hp}/${p.maxHp}</span></div>
+            `;
+
+            if (isMob) {
+                html += `
+                    <div class="stat-row"><span class="label">КД (AC)</span><span class="value">${p.ac || 0}</span></div>
+                    <div class="stat-row"><span class="label">Сила (STR)</span><span class="value">${p.strength || 0}</span></div>
+                    <div class="stat-row"><span class="label">Ловкость (DEX)</span><span class="value">${p.dexterity || 0}</span></div>
+                    <div class="stat-row"><span class="label">Телосложение (CON)</span><span class="value">${p.constitution || 0}</span></div>
+                    <div class="stat-row"><span class="label">Интеллект (INT)</span><span class="value">${p.intelligence || 0}</span></div>
+                    <div class="stat-row"><span class="label">Мудрость (WIS)</span><span class="value">${p.wisdom || 0}</span></div>
+                    <div class="stat-row"><span class="label">Харизма (CHA)</span><span class="value">${p.charisma || 0}</span></div>
+                    <div class="stat-row"><span class="label">Опыт (XP)</span><span class="value">${p.xp || 0}</span></div>
+                    ${p.abilities ? `<div class="stat-row"><span class="label">Способности</span><span class="value">${p.abilities}</span></div>` : ''}
+                    ${p.description ? `<div class="stat-row" style="flex-direction:column; align-items:flex-start;"><span class="label">Описание</span><span class="value" style="margin-top:4px;">${p.description}</span></div>` : ''}
+                `;
+            }
+
+            html += `
+                <div class="stat-row" style="flex-direction:column; align-items:flex-start; margin-top:10px;">
+                    <span class="label">📝 Заметки</span>
+                    <textarea id="notesTextarea" style="width:100%; margin-top:4px; padding:6px 10px; background:#0a0a0f; border:1px solid #2a2a4a; border-radius:4px; color:#e0e0e0; font-size:13px; resize:vertical; min-height:60px;" 
+                              onchange="saveNotes('${p.id}')">${p.notes || ''}</textarea>
+                </div>
+                <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
+                    <button class="btn-damage" onclick="damageParticipant('${p.id}')">💔 Урон</button>
+                    <button class="btn-heal" onclick="healParticipant('${p.id}')">❤️ Лечить</button>
+                    ${isMob ? `<button class="btn-danger" onclick="killParticipant('${p.id}')">💀 Убить</button>` : ''}
+                </div>
+            `;
+
+            content.innerHTML = html;
+        }
+
+        function clearDetail() {
+            document.getElementById('detailContent').innerHTML = `
+                <div class="empty-state">Выберите участника из очереди</div>
+            `;
+        }
+
+        // ============ УРОН / ЛЕЧЕНИЕ ============
+        function damageParticipant(id) {
+            const p = participants.find(x => x.id === id);
+            if (!p || p.isDead) return;
+
+            const damage = prompt(`Введите урон для ${p.name}:`, '5');
+            if (damage === null) return;
+            
+            const dmg = parseInt(damage) || 0;
+            p.hp = Math.max(0, p.hp - dmg);
+            
+            if (p.hp <= 0) {
+                p.isDead = true;
+                p.hp = 0;
+                alert(`💀 ${p.name} погиб!`);
+            }
+
+            renderInitiative();
+            renderDetail(id);
+            updateTurnInfo();
+            autoSave();
+        }
+
+        function healParticipant(id) {
+            const p = participants.find(x => x.id === id);
+            if (!p || p.isDead) return;
+
+            const heal = prompt(`Введите лечение для ${p.name}:`, '5');
+            if (heal === null) return;
+            
+            const h = parseInt(heal) || 0;
+            p.hp = Math.min(p.maxHp, p.hp + h);
+            if (p.hp > 0 && p.isDead) {
+                p.isDead = false;
+            }
+
+            renderInitiative();
+            renderDetail(id);
+            autoSave();
+        }
+
+        function killParticipant(id) {
+            if (!confirm(`Убить ${participants.find(x => x.id === id)?.name}?`)) return;
+            const p = participants.find(x => x.id === id);
+            if (!p) return;
+            p.isDead = true;
+            p.hp = 0;
+            renderInitiative();
+            renderDetail(id);
+            updateTurnInfo();
+            autoSave();
+        }
+
+        // ============ ЗАМЕТКИ ============
+        function saveNotes(id) {
+            const p = participants.find(x => x.id === id);
+            if (!p) return;
+            const textarea = document.getElementById('notesTextarea');
+            if (textarea) {
+                p.notes = textarea.value;
+                autoSave();
+            }
+        }
+
+        // ============ ДОБАВЛЕНИЕ ИГРОКА ============
+        function addPlayer() {
+            const name = document.getElementById('playerName').value.trim();
+            const initiative = parseInt(document.getElementById('playerInitiative').value);
+
+            if (!name) {
+                alert('Введите имя игрока');
+                return;
+            }
+            if (isNaN(initiative)) {
+                alert('Введите значение инициативы');
+                return;
+            }
+
+            participants.push({
+                id: `player_${Date.now()}`,
+                type: 'player',
+                name: name,
+                hp: 100,
+                maxHp: 100,
+                ac: 0,
+                initiative: initiative,
+                initiativeMod: 0,
+                notes: '',
+                isDead: false,
+                strength: 0,
+                dexterity: 0,
+                constitution: 0,
+                intelligence: 0,
+                wisdom: 0,
+                charisma: 0,
+                xp: 0,
+                abilities: '',
+                description: ''
+            });
+
+            document.getElementById('playerName').value = '';
+            document.getElementById('playerInitiative').value = '';
+
+            sortByInitiative();
+            renderInitiative();
+            updateTurnInfo();
+            autoSave();
+        }
+
+        // ============ УПРАВЛЕНИЕ ХОДАМИ ============
+        function nextTurn() {
+            let nextIndex = currentTurnIndex + 1;
+            while (nextIndex < participants.length && participants[nextIndex].isDead) {
+                nextIndex++;
+            }
+            if (nextIndex >= participants.length) {
+                roundCounter++;
+                updateRoundDisplay();
+                
+                nextIndex = 0;
+                while (nextIndex < participants.length && participants[nextIndex].isDead) {
+                    nextIndex++;
+                }
+                if (nextIndex >= participants.length || participants[nextIndex].isDead) {
+                    alert('Все участники мертвы!');
+                    return;
+                }
+            }
+            currentTurnIndex = nextIndex;
+            
+            renderInitiative();
+            if (selectedParticipantId) {
+                renderDetail(selectedParticipantId);
+            }
+            updateTurnInfo();
+            autoSave();
+        }
+
+        function resetTurn() {
+            const firstAlive = participants.findIndex(p => !p.isDead);
+            if (firstAlive === -1) {
+                alert('Нет живых участников');
+                return;
+            }
+            currentTurnIndex = firstAlive;
+            renderInitiative();
+            updateTurnInfo();
+            autoSave();
+        }
+
+        function updateTurnInfo() {
+            const alive = participants.filter(p => !p.isDead).length;
+            document.getElementById('turnCount').textContent = `(${alive} живых)`;
+        }
+
+        function updateRoundDisplay() {
+            document.getElementById('roundCounter').textContent = roundCounter;
+        }
+
+        // ============ ОЧИСТКА ============
+        function clearBattle() {
+            if (!confirm('Очистить всех участников?')) return;
+            participants = [];
+            currentTurnIndex = 0;
+            roundCounter = 0;
+            selectedParticipantId = null;
+            
+            localStorage.removeItem('battle_state');
+            localStorage.removeItem('last_battle_id');
+            
+            renderInitiative();
+            clearDetail();
+            updateTurnInfo();
+            updateRoundDisplay();
+            
+            document.getElementById('saveStatus').textContent = '🗑️ Очищено';
+            document.getElementById('saveStatus').className = 'save-status';
+        }
+
+        function endBattle() {
+            if (!confirm('Завершить битву? Все данные будут потеряны.')) return;
+            clearBattle();
+            alert('🏁 Битва завершена');
+        }
+
+        // ============ ИНИЦИАЛИЗАЦИЯ ============
+        async function init() {
+            await loadEncountersForSelect();
+            await loadAllMobs();
+            
+            if (loadState()) {
+                renderInitiative();
+                updateTurnInfo();
+                updateRoundDisplay();
+                if (participants.length > 0) {
+                    showSaveStatus('💾 Восстановлено из сохранения', '');
+                }
+            }
+        }
+
+        // ============ АВТОСОХРАНЕНИЕ ============
+        setInterval(() => {
+            if (participants.length > 0) {
+                autoSave();
+            }
+        }, 10000);
+
+        window.addEventListener('beforeunload', () => {
+            if (participants.length > 0) {
+                autoSave();
+            }
+        });
+
+        init();
+    </script>
+</body>
+</html>

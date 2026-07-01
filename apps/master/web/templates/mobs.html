@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Редактор мобов</title>
+    <link rel="stylesheet" href="/shared/static/css/global.css">
+    <link rel="stylesheet" href="/master/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card" style="max-width: 1200px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2>🐉 Редактор мобов</h2>
+                <a href="/" class="btn-secondary" style="text-decoration: none;">← Назад</a>
+            </div>
+
+            <div class="mobs-container">
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #667eea;" id="formTitle">Создать моба</h3>
+                    <form id="mobForm">
+                        <input type="hidden" id="editId" value="">
+
+                        <div class="form-group">
+                            <label>ID моба (уникальный, например: M001)</label>
+                            <input type="text" id="mobId" placeholder="M001" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Имя</label>
+                            <input type="text" id="name" placeholder="Гоблин" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Тип</label>
+                            <input type="text" id="type" placeholder="Гуманоид">
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>HP</label>
+                                <input type="number" id="hp" value="10">
+                            </div>
+                            <div class="form-group">
+                                <label>AC</label>
+                                <input type="number" id="ac" value="12">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Сила (STR)</label>
+                                <input type="number" id="strength" value="10">
+                            </div>
+                            <div class="form-group">
+                                <label>Ловкость (DEX)</label>
+                                <input type="number" id="dexterity" value="10">
+                            </div>
+                            <div class="form-group">
+                                <label>Телосложение (CON)</label>
+                                <input type="number" id="constitution" value="10">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Интеллект (INT)</label>
+                                <input type="number" id="intelligence" value="10">
+                            </div>
+                            <div class="form-group">
+                                <label>Мудрость (WIS)</label>
+                                <input type="number" id="wisdom" value="10">
+                            </div>
+                            <div class="form-group">
+                                <label>Харизма (CHA)</label>
+                                <input type="number" id="charisma" value="10">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Опыт (XP)</label>
+                            <input type="number" id="xp" value="0">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Способности (через запятую)</label>
+                            <input type="text" id="abilities" placeholder="Тёмное зрение, Язык гоблинов">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Описание</label>
+                            <textarea id="description" rows="2" placeholder="Описание моба..."></textarea>
+                        </div>
+
+                        <div style="display: flex; gap: 10px; margin-top: 15px;">
+                            <button type="submit" class="btn-primary" id="saveBtn">💾 Сохранить</button>
+                            <button type="button" class="btn-secondary" id="clearBtn">🗑️ Очистить</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #667eea;">
+                        📋 Список мобов
+                        <span id="mobCount" style="font-size: 14px; color: #666;"></span>
+                    </h3>
+
+                    <input type="text" class="search-input" id="mobSearch" placeholder="🔍 Поиск мобов по названию..." oninput="filterMobs()">
+
+                    <div class="mob-list" id="mobList">
+                        <div class="empty-state">Загрузка...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/master/static/js/mobs.js"></script>
+</body>
+</html>

@@ -1,0 +1,349 @@
+/* ========================================
+   НАРАТИВ — СТИЛИ РЕДАКТОРА
+   ======================================== */
+
+.narrative-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+}
+@media (max-width: 1024px) {
+    .narrative-container {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Редактор секций */
+.section-editor {
+    background: #0a0a0f;
+    border: 1px solid #2a2a4a;
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 15px;
+    position: relative;
+}
+.section-editor .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+.section-editor .section-header .section-number {
+    color: #667eea;
+    font-weight: bold;
+}
+.section-editor .section-header .remove-section {
+    background: #e74c3c;
+    border: none;
+    color: white;
+    padding: 2px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+}
+.section-editor .section-header .remove-section:hover {
+    background: #c0392b;
+}
+
+.section-editor textarea {
+    width: 100%;
+    min-height: 80px;
+    padding: 10px;
+    background: #0a0a0f;
+    border: 1px solid #2a2a4a;
+    border-radius: 6px;
+    color: #e0e0e0;
+    font-size: 14px;
+    font-family: inherit;
+    line-height: 1.6;
+    resize: vertical;
+}
+.section-editor textarea:focus {
+    outline: none;
+    border-color: #667eea;
+}
+
+.section-editor .section-image {
+    margin-top: 8px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.section-editor .section-image input {
+    flex: 1;
+    min-width: 150px;
+    padding: 6px 10px;
+    background: #0a0a0f;
+    border: 1px solid #2a2a4a;
+    border-radius: 4px;
+    color: #e0e0e0;
+    font-size: 13px;
+}
+.section-editor .section-image input:focus {
+    outline: none;
+    border-color: #667eea;
+}
+.section-editor .section-image .image-preview {
+    width: 50px;
+    height: 50px;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid #2a2a4a;
+    flex-shrink: 0;
+}
+.section-editor .section-image .image-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.section-preview-container {
+    background: #0a0a0f;
+    border-radius: 8px;
+    padding: 10px;
+    margin-top: 8px;
+    border: 1px solid #1a1a2e;
+    max-height: 150px;
+    overflow-y: auto;
+}
+.section-preview-container .empty {
+    color: #444;
+    font-size: 13px;
+    text-align: center;
+    padding: 10px;
+}
+
+.add-section-btn {
+    width: 100%;
+    padding: 12px;
+    background: #1a1a2e;
+    border: 2px dashed #2a2a4a;
+    border-radius: 10px;
+    color: #666;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+}
+.add-section-btn:hover {
+    border-color: #667eea;
+    color: #e0e0e0;
+    background: #0a0a0f;
+}
+
+/* Зона загрузки картинок */
+.drop-zone {
+    border: 2px dashed #2a2a4a;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    color: #666;
+    transition: all 0.3s;
+    cursor: pointer;
+    margin-top: 10px;
+}
+.drop-zone:hover {
+    border-color: #667eea;
+    background: #0a0a0f;
+}
+.drop-zone.dragover {
+    border-color: #667eea;
+    background: #1a1a2e;
+}
+.drop-zone .icon {
+    font-size: 30px;
+    display: block;
+    margin-bottom: 5px;
+}
+
+.image-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+    max-height: 120px;
+    overflow-y: auto;
+}
+.image-list .image-item {
+    position: relative;
+    width: 70px;
+    height: 70px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 2px solid #2a2a4a;
+    cursor: pointer;
+    transition: all 0.2s;
+    flex-shrink: 0;
+}
+.image-list .image-item:hover {
+    border-color: #667eea;
+    transform: scale(1.05);
+}
+.image-list .image-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.image-list .image-item .remove-img {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    background: #e74c3c;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 18px;
+    height: 18px;
+    font-size: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.image-list .image-item .remove-img:hover {
+    background: #c0392b;
+}
+
+.btn-upload {
+    background: #2ecc71;
+    color: white;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.btn-upload:hover {
+    background: #27ae60;
+}
+
+/* Предпросмотр */
+.preview-area {
+    background: #0a0a0f;
+    border-radius: 10px;
+    padding: 20px;
+    border: 1px solid #2a2a4a;
+    min-height: 200px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+.preview-area img {
+    max-width: 100%;
+    border-radius: 8px;
+    margin: 10px 0;
+}
+.preview-area .narrative-content {
+    color: #e0e0e0;
+    font-size: 16px;
+    line-height: 1.8;
+}
+.preview-area .narrative-content h1,
+.preview-area .narrative-content h2,
+.preview-area .narrative-content h3 {
+    color: #667eea;
+}
+.preview-area .narrative-content p {
+    margin-bottom: 15px;
+    color: #e0e0e0;
+}
+
+/* Список наративов */
+.narrative-list {
+    max-height: 400px;
+    overflow-y: auto;
+}
+.narrative-item {
+    background: #0a0a0f;
+    padding: 12px 15px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-left: 3px solid #667eea;
+    transition: all 0.2s;
+    cursor: pointer;
+}
+.narrative-item:hover {
+    background: #1a1a2e;
+}
+.narrative-item.active-item {
+    border-left-color: #2ecc71;
+    background: #0a1a0a;
+}
+.narrative-item .info {
+    flex: 1;
+}
+.narrative-item .info strong {
+    color: #667eea;
+}
+.narrative-item .info small {
+    color: #666;
+    font-size: 12px;
+}
+.narrative-item .actions {
+    display: flex;
+    gap: 6px;
+}
+.narrative-item .actions button {
+    padding: 2px 10px;
+    font-size: 12px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: bold;
+}
+.status-badge.active {
+    background: #27ae60;
+    color: white;
+}
+.status-badge.inactive {
+    background: #666;
+    color: white;
+}
+
+.btn-activate {
+    background: #2ecc71;
+    color: white;
+}
+.btn-activate:hover {
+    background: #27ae60;
+}
+.btn-deactivate {
+    background: #f39c12;
+    color: white;
+}
+.btn-deactivate:hover {
+    background: #d68910;
+}
+
+.narrative-count {
+    color: #666;
+    font-size: 14px;
+}
+
+.flex {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.mt-10 {
+    margin-top: 10px;
+}
+.mb-10 {
+    margin-bottom: 10px;
+}
+.text-muted {
+    color: #666;
+    font-size: 13px;
+}
+.hidden {
+    display: none;
+}

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Игроки — История</title>
+    <link rel="stylesheet" href="/shared/static/css/global.css">
+    <link rel="stylesheet" href="/players/static/css/player-narrative.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <!-- Шапка -->
+            <div class="header">
+                <h2>📖 История <span class="status-indicator online" id="statusIndicator"></span></h2>
+                <a href="/logout" class="logout-btn">🚪 Выйти</a>
+            </div>
+
+            <!-- Контейнер для наратива -->
+            <div id="narrativeContainer">
+                <div class="empty-state">
+                    <span class="icon">📚</span>
+                    <h3>Загрузка истории...</h3>
+                </div>
+            </div>
+
+            <!-- Подвал -->
+            <div class="footer">
+                📖 История обновляется в реальном времени<br>
+                <span style="font-size:11px; color:#333;" id="connectionStatus">Подключение...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно -->
+    <div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this) closeModal()">
+        <div class="modal-content" id="modalContent">
+            <button class="close-btn" onclick="closeModal()">✕</button>
+            <div id="modalBody">Загрузка...</div>
+        </div>
+    </div>
+
+    <script src="/players/static/js/player-narrative.js"></script>
+</body>
+</html>

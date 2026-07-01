@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Просмотр истории</title>
+    <link rel="stylesheet" href="/shared/static/css/global.css">
+    <link rel="stylesheet" href="/players/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card" style="max-width: 900px; padding: 40px 50px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
+                <a href="/players" class="btn-secondary" style="text-decoration: none;">← К списку историй</a>
+                <a href="/logout" class="btn-danger" style="text-decoration: none; padding: 8px 16px; border-radius: 8px; font-size: 14px;">🚪 Выйти</a>
+            </div>
+
+            <div id="storyContainer" style="max-width: 800px; margin: 0 auto; padding: 10px;">
+                <div class="empty-state">Выберите историю для чтения</div>
+            </div>
+            
+            <!-- Подсказка для игроков -->
+            <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #2a2a4a; text-align: center; color: #666; font-size: 13px;">
+                <p>📖 Здесь отображается история, которую подготовил Мастер</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this) closeModal()">
+        <div class="modal-content" id="modalContent">
+            <button class="close-btn" onclick="closeModal()">✕</button>
+            <div id="modalBody">Загрузка...</div>
+        </div>
+    </div>
+
+    <script src="/players/static/js/story.js"></script>
+</body>
+</html>

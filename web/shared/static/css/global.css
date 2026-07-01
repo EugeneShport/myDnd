@@ -1,0 +1,271 @@
+/* ========================================
+   GLOBAL STYLES — общие для всех приложений
+   ======================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.container {
+    width: 100%;
+    max-width: 1200px;
+}
+
+.card {
+    background: #1a1a2e;
+    padding: 40px;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    width: 100%;
+    border: 1px solid #2a2a4a;
+}
+
+.logo {
+    text-align: center;
+    font-size: 48px;
+    margin-bottom: 10px;
+}
+
+.avatar {
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    font-size: 36px;
+    color: white;
+}
+
+h1 {
+    color: #e0e0e0;
+    margin-bottom: 10px;
+    text-align: center;
+}
+
+h2 {
+    text-align: center;
+    color: #e0e0e0;
+    margin-bottom: 30px;
+}
+
+h3 {
+    color: #e0e0e0;
+}
+
+p {
+    color: #888;
+    margin-bottom: 30px;
+    text-align: center;
+}
+
+.username {
+    background: #0a0a0f;
+    padding: 15px;
+    border-radius: 10px;
+    font-size: 20px;
+    font-weight: bold;
+    color: #667eea;
+    margin-bottom: 30px;
+    text-align: center;
+    border: 1px solid #2a2a4a;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+label {
+    display: block;
+    margin-bottom: 5px;
+    color: #aaa;
+    font-weight: 500;
+}
+
+input, textarea, select {
+    width: 100%;
+    padding: 12px 15px;
+    background: #0a0a0f;
+    border: 2px solid #2a2a4a;
+    border-radius: 10px;
+    font-size: 16px;
+    color: #e0e0e0;
+    transition: border-color 0.3s;
+}
+
+input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: #667eea;
+}
+
+.btn {
+    display: inline-block;
+    padding: 12px 30px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    text-decoration: none;
+    border-radius: 10px;
+    transition: all 0.3s;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: bold;
+    width: 100%;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+}
+
+.btn-danger {
+    background: #e74c3c;
+}
+
+.btn-danger:hover {
+    background: #c0392b;
+    box-shadow: 0 5px 20px rgba(231, 76, 60, 0.4);
+}
+
+.link {
+    text-align: center;
+    margin-top: 20px;
+    color: #666;
+}
+
+.link a {
+    color: #667eea;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.link a:hover {
+    text-decoration: underline;
+}
+
+.error {
+    background: #2a1a1a;
+    color: #e74c3c;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    text-align: center;
+    border: 1px solid #4a2a2a;
+}
+
+.success {
+    background: #1a2a1a;
+    color: #27ae60;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    text-align: center;
+    border: 1px solid #2a4a2a;
+}
+
+.btn-primary {
+    padding: 10px 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 8px;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+.btn-primary:hover { opacity: 0.9; }
+
+.btn-secondary {
+    padding: 10px 20px;
+    background: #2a2a4a;
+    border: none;
+    border-radius: 8px;
+    color: white;
+    cursor: pointer;
+}
+.btn-secondary:hover { background: #3a3a5a; }
+
+.btn-small {
+    padding: 5px 12px;
+    font-size: 12px;
+    width: auto;
+}
+
+.flex {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.flex-1 { flex: 1; }
+.mt-10 { margin-top: 10px; }
+.mb-10 { margin-bottom: 10px; }
+.text-center { text-align: center; }
+.text-muted { color: #666; font-size: 12px; }
+
+.empty-state {
+    text-align: center;
+    color: #666;
+    padding: 40px;
+}
+
+/* ========================================
+   УЛУЧШЕНИЯ ЧИТАЕМОСТИ
+   ======================================== */
+
+/* Карточка — чуть шире для истории */
+.card-story {
+    max-width: 900px;
+    padding: 40px 50px;
+}
+
+/* Текст в карточке */
+.card p,
+.card li,
+.card span {
+    color: #e0e0e0;
+}
+
+/* Улучшенная читаемость для длинного текста */
+.text-readable {
+    font-size: 18px;
+    line-height: 1.9;
+    color: #e8e8e8;
+}
+
+.text-readable p {
+    margin-bottom: 18px;
+}
+
+/* Ссылки в тексте */
+.text-readable a {
+    color: #667eea;
+    text-decoration: none;
+    border-bottom: 2px solid rgba(102, 126, 234, 0.3);
+    transition: border-color 0.3s;
+}
+
+.text-readable a:hover {
+    border-bottom-color: #667eea;
+}
+
+/* Контейнер для истории */
+.story-wrapper {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 10px;
+}
